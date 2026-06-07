@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Backend ToDo</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #2d3748;
+            --text-muted: #a0aec0;
+            --primary: #667eea;
+            --primary-hover: #5a67d8;
+            --danger: #feb2b2;
+            --danger-hover: #fc8181;
+            --danger-text: #e53e3e;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body { 
+            font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+            color: var(--text-main);
+        }
+
+        .todo-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        h2 { 
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            background: var(--bg-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button.add-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        button.add-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        button.add-btn:active {
+            transform: scale(0.96);
+        }
+
+        #todoList {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .todo-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            padding: 14px 16px; 
+            background: #f7fafc;
+            border: 1px solid #edf2f7;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .todo-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            background: #fff;
+        }
+
+        .todo-text {
+            flex: 1;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            padding-right: 15px;
+            user-select: none;
+            transition: color 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Custom Checkbox Indicator */
+        .todo-text::before {
+            content: '';
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #cbd5e0;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .completed .todo-text::before {
+            background: #48bb78;
+            border-color: #48bb78;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E");
+            background-size: 12px;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .completed .todo-text { 
+            text-decoration: line-through; 
+            color: var(--text-muted); 
+        }
+
+        button.delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 16px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .todo-item:hover button.delete-btn {
+            color: #a0aec0;
+        }
+
+        button.delete-btn:hover {
+            background: var(--danger);
+            color: var(--danger-text) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="todo-container">
+        <h2>Java + Web ToDo List</h2>
+        
+        <div class="input-group">
+            <input type="text" id="todoInput" placeholder="Add a new task...">
+            <button class="add-btn" onclick="addTodo()">Add</button>
+        </div>
+
+        <div id="todoList"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/todos';
+
+        // 1. Fetch and Display Todos from Java Backend
+        async function fetchTodos() {
+            try {
+                const response = await fetch(API_URL);
+                const todos = await response.json();
+                const listDiv = document.getElementById('todoList');
+                listDiv.innerHTML = '';
+                
+                todos.forEach(todo => {
+                    listDiv.innerHTML += `
+                        <div class="todo-item ${todo.completed ? 'completed' : ''}">
+                            <div class="todo-text" onclick="toggleTodo(${todo.id}, ${todo.completed})">
+                                ${escapeHtml(todo.title)}
+                            </div>
+                            <button class="delete-btn" onclick="deleteTodo(${todo.id})">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                            </button>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error("Error fetching data from Java backend:", error);
+            }
+        }
+
+        // 2. Add a Todo
+        async function addTodo() {
+            const input = document.getElementById('todoInput');
+            if (!input.value.trim()) return;
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: input.value, completed: false })
+            });
+            input.value = '';
+            fetchTodos();
+        }
+
+        // 3. Toggle Complete Status
+        async function toggleTodo(id, currentStatus) {
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ completed: !currentStatus })
+            });
+            fetchTodos();
+        }
+
+        // 4. Delete a Todo
+        async function deleteTodo(id) {
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            fetchTodos();
+        }
+
+        // Helper to prevent XSS issues when rendering text
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Add task with 'Enter' key
+        document.getElementById('todoInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        // Load initial data
+        fetchTodos();
+    </script>
+</body>
+</html>
